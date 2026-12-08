@@ -71,7 +71,7 @@ body {
   @apply border-t border-slate-100 hover:bg-brand-green-light/30 transition-colors;
 }
 
-/* Staff login animated background */
+/* Auth panel shared motion */
 @keyframes staff-login-shift {
   0%,
   100% {
@@ -82,56 +82,103 @@ body {
   }
 }
 
-@keyframes staff-login-float-a {
+@keyframes staff-auth-glow {
   0%,
   100% {
     transform: translate(0, 0) scale(1);
+    opacity: 0.85;
   }
   50% {
-    transform: translate(40px, -30px) scale(1.08);
+    transform: translate(18px, -14px) scale(1.08);
+    opacity: 1;
   }
 }
 
-@keyframes staff-login-float-b {
+@keyframes staff-auth-copy-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.staff-auth-glow {
+  animation: staff-auth-glow 10s ease-in-out infinite;
+}
+
+.staff-auth-glow-delayed {
+  animation: staff-auth-glow 12s ease-in-out 1.2s infinite;
+}
+
+.staff-auth-copy {
+  animation: staff-auth-copy-in 0.7s ease-out 0.15s both;
+}
+
+.staff-auth-form-enter {
+  animation: student-auth-fade-up 0.55s ease-out both;
+}
+
+.staff-auth-panel {
+  isolation: isolate;
+}
+
+/* Student login auth animations (mirrored from FCET portal style) */
+@keyframes student-auth-bounce {
   0%,
   100% {
-    transform: translate(0, 0) scale(1);
+    transform: translateY(-30px);
   }
   50% {
-    transform: translate(-35px, 25px) scale(1.05);
+    transform: translateY(0);
   }
 }
 
-@keyframes staff-login-float-c {
-  0%,
+@keyframes student-auth-spin {
+  0% {
+    transform: rotate(0deg);
+  }
   100% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(25px, 35px) scale(0.95);
+    transform: rotate(360deg);
   }
 }
 
-.staff-login-bg {
+@keyframes student-auth-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.student-auth-bounce {
+  animation: student-auth-bounce 2s ease-in-out infinite;
+}
+
+.student-auth-bounce-delayed {
+  animation: student-auth-bounce 2s ease-in-out 0.35s infinite;
+}
+
+.student-auth-spin {
+  animation: student-auth-spin 10s linear infinite;
+  transform-origin: center center;
+}
+
+.student-auth-panel {
   background-color: rgb(3, 158, 29);
-  background-image: linear-gradient(
-    160deg,
-    #013d0c 0%,
-    rgb(3, 158, 29) 45%,
-    #02a822 100%
-  );
-  background-size: 200% 200%;
+  background-image:
+    radial-gradient(circle at 18% 22%, rgba(255, 255, 255, 0.16), transparent 28%),
+    radial-gradient(circle at 82% 78%, rgba(0, 0, 0, 0.18), transparent 32%),
+    linear-gradient(160deg, #013d0c 0%, rgb(3, 158, 29) 48%, #02a822 100%);
+  background-size: 100% 100%, 100% 100%, 200% 200%;
   animation: staff-login-shift 14s ease infinite;
 }
 
-.staff-login-orb-a {
-  animation: staff-login-float-a 14s ease-in-out infinite;
-}
-
-.staff-login-orb-b {
-  animation: staff-login-float-b 18s ease-in-out infinite;
-}
-
-.staff-login-orb-c {
-  animation: staff-login-float-c 16s ease-in-out infinite;
+.student-auth-form-enter {
+  animation: student-auth-fade-up 0.55s ease-out both;
 }

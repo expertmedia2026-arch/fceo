@@ -1,46 +1,73 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import Link from "next/link";
+
+function BounceShapes({ className }: { className?: string }) {
+  return (
+    <svg
+      width="40"
+      height="93"
+      viewBox="0 0 40 93"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden
+    >
+      <circle cx="20.3846" cy="11.3855" r="10.3608" stroke="white" strokeWidth="2.04939" />
+      <circle cx="20.2757" cy="81.6145" r="10.3608" stroke="white" strokeWidth="2.04939" />
+      <rect
+        x="1.60847"
+        y="44.3438"
+        width="31.5811"
+        height="20.7509"
+        transform="rotate(-28.7902 1.60847 44.3438)"
+        stroke="white"
+        strokeWidth="2.04939"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 export default function StudentLoginPage() {
   const [identInput, setIdentInput] = useState("");
   const [password, setPassword] = useState("");
   const [showPwd, setShowPwd] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [showInstructions, setShowInstructions] = useState(false);
   const router = useRouter();
 
   return (
-    <div>
-      <main className="max-w-6xl mx-auto px-6 py-12 mt-[4rem] grid gap-10 md:grid-cols-2">
-        <div className="grid place-items-center">
-          <h2 className="text-xl md:text-2xl font-semibold">Registration Instructions</h2>
-          <ol className="mt-4 list-decimal ps-5 space-y-2 text-sm text-black/80 dark:text-white/80">
-            <li>Visit the College ICT Centre to obtain your PIN Card.</li>
-            <li>
-              Logon to{" "}
-              <a className="underline underline-offset-4" href="http://www.fceo.edu.ng" target="_blank" rel="noopener noreferrer">http://www.fceo.edu.ng</a>
-            </li>
-            <li>Click on the Portal</li>
-            <li>Use your Jamb/Matric/Pre-NCE Admission number as your Username and Password to Login.</li>
-            <li>Enter the PIN and Serial number of the PIN Card to activate your account.</li>
-            <li>Click on Payment to generate payment RRR</li>
-          </ol>
-        </div>
+    <div className="h-screen flex bg-[var(--auth-background,#f7f8f6)] overflow-hidden">
+      <main className="flex-1 h-screen flex items-center justify-center px-5 py-6 sm:px-8 overflow-hidden">
+        <div className="student-auth-form-enter w-full max-w-[480px] max-h-[calc(100vh-2rem)] overflow-y-auto border border-black/10 bg-white rounded-lg px-6 py-6 sm:px-8 sm:py-7 shadow-sm">
+          <div className="text-center">
+            <Link href="/" className="inline-flex justify-center">
+              <Image
+                src="/images/fceo-logo.jpg"
+                alt="FCE Ofeme Ohuhu logo"
+                width={64}
+                height={64}
+                className="rounded-full object-cover ring-4 ring-[rgb(3,158,29)]/15"
+              />
+            </Link>
+            <h1 className="mt-4 text-lg sm:text-xl font-bold text-[#142034] leading-snug">
+              Federal College of Education, Ofeme Ohuhu
+            </h1>
+            <p className="mt-1.5 text-sm text-black/60">Login to gain access</p>
+          </div>
 
-        <div className="rounded-xl border border-black/[.08] dark:border-white/[.145] p-6 px-12 bg-white/70 dark:bg-white/5">
-          <Link href="/">
-            <div className="flex justify-center w-[100%]"><img src="/images/fceo-logo.jpg" alt="" className="w-[25%]"/></div>
-          </Link>
-          <h2 className="text-xl font-semibold">Student Login</h2>
           <form
-            className="mt-4 space-y-4"
+            className="mt-6 space-y-4 text-left"
             onSubmit={async (e) => {
               e.preventDefault();
               setError(null);
+              setLoading(true);
               try {
                 const ident = (identInput || "").trim().toLowerCase();
-                // Simple auth: password must equal regNo and student must exist in DB
                 if ((password || "").trim().toLowerCase() !== ident) {
                   setError("Invalid credentials");
                   return;
@@ -52,7 +79,6 @@ export default function StudentLoginPage() {
                     match = list.find((s: any) => (s?.regNo || "").toString().trim().toLowerCase() === ident) || null;
                   }
                 } catch {}
-                // Fallback to localStorage (super-admin page stores here)
                 if (!match) {
                   try {
                     const raw = localStorage.getItem("fceo.students");
@@ -86,56 +112,151 @@ export default function StudentLoginPage() {
                 router.push("/dashboard/student");
               } catch {
                 setError("Login error. Try again.");
+              } finally {
+                setLoading(false);
               }
             }}
           >
-            <div>
-              <label className="block text-sm mb-1">Reg No / Email / Name</label>
+            <label className="block">
+              <span className="text-sm font-medium text-[#142034]">Username</span>
               <input
-                className="w-full px-3 py-2 rounded border border-black/20 bg-white text-black"
+                className="mt-1.5 w-full border border-black/15 bg-white px-3.5 py-2.5 text-[#142034] outline-none transition focus:border-[rgb(3,158,29)]"
                 type="text"
-                placeholder="e.g., FCEO/2025/01234"
+                placeholder="Enter username"
                 value={identInput}
                 onChange={(e) => setIdentInput(e.target.value)}
                 required
+                autoComplete="username"
               />
-            </div>
-            <div>
-              <label className="block text-sm mb-1">Password</label>
-              <div className="relative">
+            </label>
+
+            <label className="block">
+              <span className="text-sm font-medium text-[#142034]">Password</span>
+              <div className="relative mt-1.5">
                 <input
-                  className="w-full px-3 py-2 rounded border border-black/20 bg-white text-black pr-16"
+                  className="w-full border border-black/15 bg-white px-3.5 py-2.5 pr-16 text-[#142034] outline-none transition focus:border-[rgb(3,158,29)]"
                   type={showPwd ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="*************"
+                  placeholder="Enter password"
                   required
+                  autoComplete="current-password"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPwd((v) => !v)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-sm px-2 py-1 rounded border border-black/20"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-black/55 hover:text-[rgb(3,158,29)]"
                   aria-label={showPwd ? "Hide password" : "Show password"}
                 >
                   {showPwd ? "Hide" : "Show"}
                 </button>
               </div>
-            </div>
+            </label>
+
             <div className="flex items-center justify-between text-sm">
-              <label className="inline-flex items-center gap-2"><input type="checkbox" /> Remember me</label>
-              <a href="#" className="underline underline-offset-4">Forgot password?</a>
+              <label className="inline-flex items-center gap-2 text-black/70">
+                <input type="checkbox" className="accent-[rgb(3,158,29)]" />
+                Remember me
+              </label>
+              <a href="#" className="font-medium text-[rgb(3,158,29)] hover:underline">
+                Forgot Password?
+              </a>
             </div>
-            <button className="w-full h-11 rounded bg-[rgb(3,158,29)] text-white font-medium">Sign in</button>
+
+            {error && (
+              <div className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-[rgb(3,158,29)] py-2.5 text-sm font-semibold text-white transition hover:bg-[rgb(2,140,25)] disabled:opacity-70"
+            >
+              {loading ? "Signing in..." : "Sign in"}
+            </button>
           </form>
-          {error && <div className="mt-2 text-sm text-red-600">{error}</div>}
-          <div className="mt-6 text-sm">
-            <span>New student? </span>
-            <a href="#" className="underline underline-offset-4">Create Account</a>
+
+          <div className="mt-5 border-t border-black/[.08] pt-4">
+            <button
+              type="button"
+              onClick={() => setShowInstructions((v) => !v)}
+              className="flex w-full items-center justify-between text-left text-sm font-medium text-[#142034]"
+            >
+              <span>Registration instructions</span>
+              <span className="text-black/40">{showInstructions ? "−" : "+"}</span>
+            </button>
+            {showInstructions && (
+              <ol className="mt-3 list-decimal space-y-1.5 ps-5 text-sm text-black/70 leading-relaxed text-left">
+                <li>Visit the College ICT Centre to obtain your PIN Card.</li>
+                <li>
+                  Log on to{" "}
+                  <a
+                    className="text-[rgb(3,158,29)] hover:underline"
+                    href="http://www.fceo.edu.ng"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    www.fceo.edu.ng
+                  </a>
+                </li>
+                <li>Click on the Portal.</li>
+                <li>Use your JAMB / Matric / Pre-NCE Admission number as your Username and Password to login.</li>
+                <li>Enter the PIN and Serial number of the PIN Card to activate your account.</li>
+                <li>Click on Payment to generate payment RRR.</li>
+              </ol>
+            )}
           </div>
+
+          <p className="mt-5 text-center text-xs text-black/45">
+            <Link href="/" className="hover:text-[rgb(3,158,29)]">
+              Back to home
+            </Link>
+            <span className="mx-2">·</span>
+            <Link href="/staff-login" className="hover:text-[rgb(3,158,29)]">
+              Staff login
+            </Link>
+          </p>
         </div>
       </main>
+
+      <aside className="student-auth-panel relative hidden xl:flex w-[46%] h-screen items-center justify-center overflow-hidden">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.14]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.4) 1px, transparent 1px)",
+            backgroundSize: "56px 56px",
+          }}
+        />
+
+        <div className="relative z-10 flex h-full w-full max-w-[640px] flex-col items-center justify-center px-10 py-8">
+          <BounceShapes className="student-auth-bounce absolute top-10 left-8 z-20" />
+          <BounceShapes className="student-auth-bounce-delayed absolute bottom-28 right-10 z-20" />
+
+          <div className="relative w-full flex-1 max-h-[58vh] overflow-hidden rounded-xl shadow-2xl shadow-black/25 ring-1 ring-white/20 bg-black/10">
+            <Image
+              src="/images/student-login.png"
+              alt="FCE Ofeme Ohuhu student"
+              fill
+              priority
+              className="object-contain object-center"
+              sizes="40vw"
+            />
+          </div>
+
+          <div className="mt-6 shrink-0 text-center text-white">
+            <h2 className="text-lg font-semibold tracking-wide">
+              Excellence is the Reward of Hard Work
+            </h2>
+            <p className="mt-1.5 text-sm text-white/85 max-w-md mx-auto leading-relaxed">
+              Success isn&apos;t built on dreams alone—it&apos;s earned through dedication and hard work.
+            </p>
+          </div>
+        </div>
+      </aside>
     </div>
   );
 }
-
-

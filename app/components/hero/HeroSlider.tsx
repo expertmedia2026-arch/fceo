@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -27,20 +28,22 @@ const FALLBACK_SLIDES: HeroSlide[] = [
 ];
 
 export default function HeroSlider({ autoPlayMs = 6000 }: HeroSliderProps) {
-  const [slides, setSlides] = useState<HeroSlide[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [slides, setSlides] = useState<HeroSlide[]>(FALLBACK_SLIDES);
   const [index, setIndex] = useState(0);
   const [isHovering, setIsHovering] = useState(false);
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    fetch("/api/hero")
+    const controller = new AbortController();
+    fetch("/api/hero", { signal: controller.signal })
       .then(async (r) => {
         const data = await r.json();
-        setSlides(Array.isArray(data) ? data : []);
+        if (Array.isArray(data) && data.length > 0) setSlides(data);
       })
-      .catch(() => setSlides([]))
-      .finally(() => setLoading(false));
+      .catch(() => {
+        /* keep fallback slides */
+      });
+    return () => controller.abort();
   }, []);
 
   const allSlides = slides.length > 0 ? slides : FALLBACK_SLIDES;
@@ -75,22 +78,9 @@ export default function HeroSlider({ autoPlayMs = 6000 }: HeroSliderProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [next, prev]);
 
-  if (loading) {
-    return (
-      <section className="relative w-full h-[40vh] md:h-[90vh] overflow-hidden bg-slate-900">
-        <div className="absolute inset-0 animate-pulse bg-gradient-to-br from-slate-800 via-slate-900 to-brand-green-dark/40" />
-        <div className="relative h-full flex flex-col items-center justify-center gap-4 px-6">
-          <div className="h-4 w-32 rounded-full bg-white/20 animate-pulse" />
-          <div className="h-10 w-full max-w-xl rounded-lg bg-white/10 animate-pulse" />
-          <div className="h-11 w-36 rounded-lg bg-white/10 animate-pulse mt-2" />
-        </div>
-      </section>
-    );
-  }
-
   return (
     <section
-      className="relative w-full h-[40vh] md:h-[90vh] overflow-hidden bg-slate-900"
+      className="relative w-full h-screen overflow-hidden bg-slate-900"
       onMouseEnter={() => setIsHovering(true)}
       onMouseLeave={() => setIsHovering(false)}
       aria-roledescription="carousel"
@@ -107,12 +97,24 @@ export default function HeroSlider({ autoPlayMs = 6000 }: HeroSliderProps) {
           aria-label={`${i + 1} of ${allSlides.length}`}
           aria-hidden={i !== index}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={slide.imageDataUrl}
-            alt=""
-            className="absolute inset-0 w-full h-full object-cover"
-          />
+          {slide.imageDataUrl.startsWith("data:") || slide.imageDataUrl.startsWith("blob:") ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={slide.imageDataUrl}
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+          ) : (
+            <Image
+              src={slide.imageDataUrl}
+              alt=""
+              fill
+              priority={i === 0}
+              sizes="100vw"
+              quality={70}
+              className="object-cover"
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-900/55 to-slate-900/30" />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
 

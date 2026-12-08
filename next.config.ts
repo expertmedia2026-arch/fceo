@@ -9,6 +9,12 @@ const nextConfig: NextConfig = {
     // Optionally skip type errors during production builds
     ignoreBuildErrors: true,
   },
+  images: {
+    formats: ["image/avif", "image/webp"],
+  },
+  experimental: {
+    optimizePackageImports: ["country-state-city"],
+  },
 };
 
 export default nextConfig;

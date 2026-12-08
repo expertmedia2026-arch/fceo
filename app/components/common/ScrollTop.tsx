@@ -7,10 +7,14 @@ export default function ScrollTop() {
   const pathname = usePathname();
 
   useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  useEffect(() => {
     const onScroll = () => {
       setIsVisible(window.scrollY > 200);
     };
-    window.addEventListener("scroll", onScroll);
+    window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
     return () => window.removeEventListener("scroll", onScroll);
   }, []);

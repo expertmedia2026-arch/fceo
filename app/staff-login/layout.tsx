@@ -18,5 +18,5 @@ export default function StaffLoginLayout({ children }: { children: React.ReactNo
     };
   }, []);
 
-  return <div className="h-screen overflow-hidden bg-brand-green">{children}</div>;
+  return <div className="h-screen overflow-hidden bg-[#f4f6f5]">{children}</div>;
 }

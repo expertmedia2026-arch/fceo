@@ -5,8 +5,19 @@ declare global {
   var prisma: PrismaClient | undefined;
 }
 
+function databaseUrl() {
+  const url = process.env.DATABASE_URL;
+  if (!url) return undefined;
+  // Fail unreachable DB quickly so page navigations aren't blocked for 15–30s.
+  if (/[?&]connect_timeout=/i.test(url)) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}connect_timeout=5`;
+}
+
 function createPrismaClient() {
   return new PrismaClient({
+    datasources: {
+      db: { url: databaseUrl() },
+    },
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
   });
 }

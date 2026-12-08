@@ -1,9 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withDatabaseRetry } from "@/lib/db";
 import prisma from "../../../lib/prisma";
 
 export async function GET() {
   try {
-    const rows = await prisma.hero.findMany({ orderBy: { slideOrder: "asc" } });
+    const rows = await withDatabaseRetry(
+      () => prisma.hero.findMany({ orderBy: { slideOrder: "asc" } }),
+      1,
+      0,
+      4000
+    );
     return NextResponse.json(rows);
   } catch (error) {
     console.error("Database connection error (GET /api/hero):", error);

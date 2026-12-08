@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import NavProgress from "./components/common/NavProgress";
 import ScrollTop from "./components/common/ScrollTop";
 
 const geistSans = Geist({
@@ -32,6 +34,9 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
+        <Suspense fallback={null}>
+          <NavProgress />
+        </Suspense>
         {children}
         <ScrollTop />
       </body>

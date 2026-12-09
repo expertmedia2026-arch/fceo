@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { isDatabaseConnectionError, withDatabaseRetry } from "@/lib/db";
+import { deleteObjectByUrl, persistMediaInput } from "@/lib/media";
 
 export async function GET() {
   try {
@@ -42,8 +43,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "office / title is required" }, { status: 400 });
     }
 
+    const imageUrl = await persistMediaInput(imageDataUrl, "leadership");
+    if (!imageUrl) {
+      return NextResponse.json({ error: "photo is required" }, { status: 400 });
+    }
+
     const created = await prisma.leadership.create({
-      data: { imageDataUrl, fullName, profile, officeTitle, sortOrder },
+      data: { imageDataUrl: imageUrl, fullName, profile, officeTitle, sortOrder },
     });
 
     return NextResponse.json(created, { status: 201 });
@@ -78,10 +84,19 @@ export async function PUT(req: NextRequest) {
     const exists = await prisma.leadership.findUnique({ where: { id } });
     if (!exists) return NextResponse.json({ error: "Leadership not found" }, { status: 404 });
 
+    const imageUrl = await persistMediaInput(imageDataUrl, "leadership");
+    if (!imageUrl) {
+      return NextResponse.json({ error: "photo is required" }, { status: 400 });
+    }
+
     const updated = await prisma.leadership.update({
       where: { id },
-      data: { imageDataUrl, fullName, profile, officeTitle, sortOrder },
+      data: { imageDataUrl: imageUrl, fullName, profile, officeTitle, sortOrder },
     });
+
+    if (exists.imageDataUrl && exists.imageDataUrl !== imageUrl) {
+      await deleteObjectByUrl(exists.imageDataUrl);
+    }
 
     return NextResponse.json(updated);
   } catch (error: unknown) {
@@ -101,6 +116,7 @@ export async function DELETE(req: NextRequest) {
     if (!exists) return NextResponse.json({ error: "Leadership not found" }, { status: 404 });
 
     await prisma.leadership.delete({ where: { id } });
+    await deleteObjectByUrl(exists.imageDataUrl);
     return NextResponse.json({ ok: true });
   } catch (error: unknown) {
     console.error("Error deleting leadership:", error);

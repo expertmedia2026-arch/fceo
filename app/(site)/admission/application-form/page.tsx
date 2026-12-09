@@ -422,15 +422,21 @@ export default function ApplicationFormPage() {
   const inputClass =
     "w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[rgb(3,158,29)]/30 focus:border-[rgb(3,158,29)]";
 
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) {
       update({ avatarDataUrl: "" });
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => update({ avatarDataUrl: reader.result as string });
-    reader.readAsDataURL(file);
+    try {
+      const { uploadMediaFile } = await import("@/lib/client-upload");
+      const media = await uploadMediaFile(file, "applicants");
+      update({ avatarDataUrl: media.url });
+    } catch (error) {
+      console.error(error);
+      alert(error instanceof Error ? error.message : "Photo upload failed");
+      update({ avatarDataUrl: "" });
+    }
   };
 
   return (

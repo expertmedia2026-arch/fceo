@@ -89,12 +89,17 @@ export default function NewsAdminPage() {
                     type="file"
                     accept="image/*"
                     className="block w-full text-sm"
-                    onChange={(e) => {
+                    onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (!file) return setImageDataUrl(undefined);
-                      const reader = new FileReader();
-                      reader.onload = () => setImageDataUrl(reader.result as string);
-                      reader.readAsDataURL(file);
+                      try {
+                        const { uploadMediaFile } = await import("@/lib/client-upload");
+                        const media = await uploadMediaFile(file, "news");
+                        setImageDataUrl(media.url);
+                      } catch (error) {
+                        console.error(error);
+                        alert(error instanceof Error ? error.message : "Upload failed");
+                      }
                     }}
                   />
                   {imageDataUrl && (

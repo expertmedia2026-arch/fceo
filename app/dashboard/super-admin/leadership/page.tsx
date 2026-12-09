@@ -172,13 +172,21 @@ export default function LeadershipAdminPage() {
                 type="file"
                 accept="image/*"
                 className="hidden"
-                onChange={(e) => {
+                onChange={async (e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
-                  const reader = new FileReader();
-                  reader.onload = () => setImageDataUrl(reader.result as string);
-                  reader.readAsDataURL(file);
-                  e.currentTarget.value = "";
+                  try {
+                    setSaving(true);
+                    const { uploadMediaFile } = await import("@/lib/client-upload");
+                    const media = await uploadMediaFile(file, "leadership");
+                    setImageDataUrl(media.url);
+                  } catch (error) {
+                    console.error(error);
+                    alert(error instanceof Error ? error.message : "Upload failed");
+                  } finally {
+                    setSaving(false);
+                    e.currentTarget.value = "";
+                  }
                 }}
               />
               <p className="text-xs text-slate-500">Upload photo</p>

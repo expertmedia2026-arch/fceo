@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { deleteObjectByUrl, persistMediaInput } from "@/lib/media";
 import prisma from "../../../lib/prisma";
 
 // Unified Gallery route handlers with safe fallbacks when DB is unavailable
@@ -17,17 +18,21 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     if (!body?.imageDataUrl) return NextResponse.json({ error: "imageDataUrl required" }, { status: 400 });
+    const imageUrl = await persistMediaInput(String(body.imageDataUrl), "gallery");
+    if (!imageUrl) return NextResponse.json({ error: "imageDataUrl required" }, { status: 400 });
+
     const created = await prisma.galleryItem.create({
       data: {
         title: body.title || null,
         date: body.date || null,
-        imageDataUrl: String(body.imageDataUrl),
+        imageDataUrl: imageUrl,
       },
     });
     return NextResponse.json(created, { status: 201 });
   } catch (error: any) {
     console.error("Database connection error (POST /api/gallery):", error);
-    return NextResponse.json({ error: "Database unavailable. Please try again later." }, { status: 503 });
+    const message = error instanceof Error ? error.message : "Database unavailable. Please try again later.";
+    return NextResponse.json({ error: message }, { status: 503 });
   }
 }
 
@@ -35,16 +40,19 @@ export async function PUT(req: NextRequest) {
   try {
     const body = await req.json();
     if (!Array.isArray(body)) return NextResponse.json({ error: "Expected array" }, { status: 400 });
+
+    const mapped = await Promise.all(
+      body.map(async (g: any) => ({
+        title: g.title || null,
+        date: g.date || null,
+        imageDataUrl: (await persistMediaInput(String(g.imageDataUrl || ""), "gallery")) || "",
+      }))
+    );
+
     await prisma.$transaction([
       prisma.galleryItem.deleteMany({}),
       prisma.galleryItem.createMany({
-        data: body
-          .map((g: any) => ({
-            title: g.title || null,
-            date: g.date || null,
-            imageDataUrl: String(g.imageDataUrl || ""),
-          }))
-          .filter((g: any) => g.imageDataUrl),
+        data: mapped.filter((g) => g.imageDataUrl),
       }),
     ]);
     const rows = await prisma.galleryItem.findMany({ orderBy: { createdAt: "desc" } });
@@ -87,7 +95,9 @@ export async function DELETE(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
     if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
+    const existing = await prisma.galleryItem.findUnique({ where: { id } });
     await prisma.galleryItem.delete({ where: { id } });
+    await deleteObjectByUrl(existing?.imageDataUrl);
     return NextResponse.json({ ok: true });
   } catch (error: any) {
     console.error("Database connection error (DELETE /api/gallery):", error);

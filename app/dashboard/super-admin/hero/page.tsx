@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { uploadMediaFile } from "@/lib/client-upload";
 
 type HeroSlide = {
   id?: string;
@@ -146,12 +147,19 @@ export default function HeroAdminPage() {
                 type="file"
                 accept="image/*"
                 className="block w-full text-sm"
-                onChange={(e) => {
+                onChange={async (e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
-                  const reader = new FileReader();
-                  reader.onload = () => setImageDataUrl(reader.result as string);
-                  reader.readAsDataURL(file);
+                  try {
+                    setSaving(true);
+                    const media = await uploadMediaFile(file, "hero");
+                    setImageDataUrl(media.url);
+                  } catch (error) {
+                    console.error(error);
+                    alert(error instanceof Error ? error.message : "Upload failed");
+                  } finally {
+                    setSaving(false);
+                  }
                 }}
               />
               {imageDataUrl && (

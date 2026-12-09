@@ -47,25 +47,37 @@ const isFeaturedOffice = (officeTitle: string) => {
   );
 };
 
-function LeaderCard({ leader }: { leader: LeadershipItem }) {
+function LeaderCard({ leader, featured = false }: { leader: LeadershipItem; featured?: boolean }) {
   return (
-    <div className="rounded-xl border border-black/[.08] dark:border-white/[.145] bg-white/70 dark:bg-white/5 overflow-hidden">
-      <div className="aspect-[4/3] bg-black/10">
+    <article className="flex flex-col rounded-xl border border-black/[.08] bg-white overflow-hidden shadow-sm">
+      <div
+        className={`relative w-full bg-gradient-to-b from-slate-100 to-slate-50 ${
+          featured ? "aspect-[3/4] sm:aspect-[4/5]" : "aspect-[3/4]"
+        }`}
+      >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={leader.imageDataUrl}
           alt={leader.fullName || leader.officeTitle}
-          className="w-full h-full object-cover"
+          className="absolute inset-0 h-full w-full object-contain object-center p-2 sm:p-3"
         />
       </div>
-      <div className="p-4">
-        {leader.fullName ? <h3 className="font-semibold">{leader.fullName}</h3> : null}
-        <p className={`font-semibold ${leader.fullName ? "text-sm text-[rgb(3,158,29)] mt-0.5" : ""}`}>
+      <div className="flex flex-1 flex-col p-4 sm:p-5 text-center">
+        {leader.fullName ? (
+          <h3 className="font-semibold text-[#142034] leading-snug">{leader.fullName}</h3>
+        ) : null}
+        <p
+          className={`font-semibold text-[rgb(3,158,29)] ${
+            leader.fullName ? "text-sm mt-1" : "text-base"
+          }`}
+        >
           {leader.officeTitle}
         </p>
-        <p className="text-sm text-black/70 dark:text-white/70 mt-1">{leader.profile}</p>
+        {leader.profile ? (
+          <p className="mt-2 text-sm text-black/65 leading-relaxed">{leader.profile}</p>
+        ) : null}
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -115,11 +127,11 @@ export default function LeadershipPage() {
   return (
     <div>
       <PageHero eyebrow="About" title="Leadership" />
-      <section className="max-w-6xl mx-auto px-6 py-12 space-y-6">
+      <section className="max-w-6xl mx-auto px-6 py-12 space-y-10">
         {featured.length > 0 && (
           <div className="grid gap-6 sm:grid-cols-2 max-w-3xl mx-auto">
             {featured.map((leader) => (
-              <LeaderCard key={leader.id} leader={leader} />
+              <LeaderCard key={leader.id} leader={leader} featured />
             ))}
           </div>
         )}

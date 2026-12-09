@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { uploadMediaFile } from "@/lib/client-upload";
 type GalleryItem = {
   id?: string;
   title?: string;
@@ -146,38 +147,29 @@ export default function GalleryAdminPage() {
 
     setSaving(true);
     try {
-      // Convert files to base64
-      const imagePromises = selectedImages.map((file) => {
-        return new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result as string);
-          reader.readAsDataURL(file);
-        });
-      });
+      const uploaded = await Promise.all(
+        selectedImages.map(async (file) => {
+          const media = await uploadMediaFile(file, "gallery");
+          return media.url;
+        })
+      );
 
-      const imageDataUrls = await Promise.all(imagePromises);
-
-      // Create gallery items for each image
-      const galleryItems = imageDataUrls.map((imageDataUrl) => ({
+      const galleryItems = uploaded.map((imageDataUrl) => ({
         title,
         date,
         imageDataUrl,
       }));
 
-      // Upload all images
       const uploadPromises = galleryItems.map((item) =>
         fetch("/api/gallery", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(item),
         }).then(async (r) => {
-          // Gracefully handle non-OK responses without throwing
-          if (!r.ok) {
-            return null;
-          }
+          if (!r.ok) return null;
           try {
             return await r.json();
-          } catch (err) {
+          } catch {
             return null;
           }
         })

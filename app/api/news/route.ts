@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "../../../lib/prisma";
 import { isDatabaseConnectionError, withDatabaseRetry } from "@/lib/db";
+import { deleteObjectByUrl, persistMediaInput } from "@/lib/media";
 
 // Unified News route handlers
 export async function GET(req: NextRequest) {
@@ -39,12 +40,13 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
+  const imageUrl = await persistMediaInput(body?.imageDataUrl || null, "news");
   const created = await prisma.newsPost.create({
     data: {
       title: String(body?.title || "").trim() || "Untitled",
       date: body?.date || null,
       body: body?.body || null,
-      imageDataUrl: body?.imageDataUrl || null,
+      imageDataUrl: imageUrl,
     },
   });
   return NextResponse.json(created, { status: 201 });
@@ -53,15 +55,18 @@ export async function POST(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   const body = await req.json();
   if (!Array.isArray(body)) return NextResponse.json({ error: "Expected array" }, { status: 400 });
+  const mapped = await Promise.all(
+    body.map(async (n: any) => ({
+      title: String(n.title || "").trim() || "Untitled",
+      date: n.date || null,
+      body: n.body || null,
+      imageDataUrl: await persistMediaInput(n.imageDataUrl || null, "news"),
+    }))
+  );
   await prisma.$transaction([
     prisma.newsPost.deleteMany({}),
     prisma.newsPost.createMany({
-      data: body.map((n: any) => ({
-        title: String(n.title || "").trim() || "Untitled",
-        date: n.date || null,
-        body: n.body || null,
-        imageDataUrl: n.imageDataUrl || null,
-      })),
+      data: mapped,
     }),
   ]);
   const rows = await prisma.newsPost.findMany({ orderBy: { createdAt: "desc" } });
@@ -72,7 +77,9 @@ export async function DELETE(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const id = searchParams.get("id");
   if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
+  const existing = await prisma.newsPost.findUnique({ where: { id } });
   await prisma.newsPost.delete({ where: { id } });
+  await deleteObjectByUrl(existing?.imageDataUrl);
   return NextResponse.json({ ok: true });
 }
 

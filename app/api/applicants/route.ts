@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { isDatabaseConnectionError, withDatabaseRetry } from "@/lib/db";
+import { persistMediaInput } from "@/lib/media";
 import { fromProgramTypeDb, toProgramTypeDb } from "@/lib/programs";
 
 const applicantInclude = {
@@ -140,10 +141,15 @@ export async function POST(req: NextRequest) {
     const applicationNo = await generateApplicationNo();
     const programType = toProgramTypeDb(programTypeRaw);
 
+    const avatarUrl = await persistMediaInput(
+      body?.avatarDataUrl ? String(body.avatarDataUrl) : null,
+      "applicants"
+    );
+
     const created = await prisma.applicant.create({
       data: {
         applicationNo,
-        avatarDataUrl: body?.avatarDataUrl ? String(body.avatarDataUrl) : null,
+        avatarDataUrl: avatarUrl,
         surname,
         firstName,
         lastName,

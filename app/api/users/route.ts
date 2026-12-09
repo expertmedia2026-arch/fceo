@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { isDatabaseConnectionError, withDatabaseRetry } from "@/lib/db";
+import { persistMediaInput } from "@/lib/media";
 import { formatRoleLabel } from "@/lib/roles";
 import bcrypt from "bcryptjs";
 
@@ -78,6 +79,8 @@ export async function POST(req: NextRequest) {
     const hashedPassword = await bcrypt.hash(password, 12);
     const computedRoleLabel = formatRoleLabel(String(roleKey));
 
+    const avatarUrl = await persistMediaInput(avatarDataUrl || null, "avatars");
+
     const created = await prisma.user.create({
       data: {
         fullName,
@@ -85,7 +88,7 @@ export async function POST(req: NextRequest) {
         regNo: regNo || null,
         roleKey,
         roleLabel: computedRoleLabel,
-        avatarDataUrl: avatarDataUrl || null,
+        avatarDataUrl: avatarUrl,
         password: hashedPassword,
       },
       select: {
@@ -137,7 +140,9 @@ export async function PUT(req: NextRequest) {
     } else if (typeof roleLabel === "string") {
       updateData.roleLabel = roleLabel;
     }
-    if (typeof avatarDataUrl !== "undefined") updateData.avatarDataUrl = avatarDataUrl;
+    if (typeof avatarDataUrl !== "undefined") {
+      updateData.avatarDataUrl = await persistMediaInput(avatarDataUrl || null, "avatars");
+    }
     if (typeof password === "string" && password.length > 0) {
       updateData.password = await bcrypt.hash(password, 12);
     }
